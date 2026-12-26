@@ -29,7 +29,7 @@ shortcuts, a metadata readout, and one-click **frame capture to PNG**. It's a
 - 🖤 **Neutral stage** — the video sits on a dark letterbox; your chosen
   background color themes the chrome, never the picture.
 - ☰ **Family menu** · 🫥 **auto-hiding header** · 🎨 **pick any background color**.
-- 🪶 **One file, no build, no dependencies** — works offline, even from `file://`.
+- 🪶 **No build, no dependencies** — works offline, even from `file://`.
 - 📊 **Privacy-friendly analytics** — self-hosted, cookieless
   [Plausible](https://plausible.io/); your videos never leave your device.
 
@@ -50,8 +50,9 @@ drop the result here.
 
 ## Quick start
 
-**Just open it.** Download [`index.html`](index.html), double-click it — no
-server, no build, no internet needed.
+**Just open it.** Download this repository (**Code → Download ZIP**), unzip it, and
+double-click `index.html` — no server, no build, no internet needed. Keep `app.js`
+beside `index.html`; the page needs both. Or serve the folder:
 
 ```sh
 python3 -m http.server 8080   # then open http://localhost:8080
@@ -68,7 +69,8 @@ Custom domains tab.
 
 ## How it works
 
-Everything is in [`index.html`](index.html) — **no third-party libraries.** The
+The page is in [`index.html`](index.html) and the app logic is in [`app.js`](app.js) — **no
+third-party libraries.** The
 file you drop is wrapped in an object URL (`URL.createObjectURL`) and mounted
 on a native `<video controls playsinline>` element; nothing is ever read into
 JS memory for playback, and the URL is revoked the moment you replace or close

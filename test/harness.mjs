@@ -11,6 +11,7 @@ import http from "node:http";
 import { readFileSync, writeFileSync, existsSync, statSync, mkdtempSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
+import { pathToFileURL } from "node:url";
 
 const ROOT = process.cwd();
 const PORT = Number(process.env.PORT) || 8099;
@@ -388,6 +389,27 @@ check("?name=: quotes and ampersands survive verbatim as text", await q5.evaluat
 }, QUOTE_NAME));
 await q5.context().close();
 
+// -- opened from disk, as the README says: every script must load from index.html's
+// own folder, not from the site's root
+const pDisk = await browser.newContext().then((c) => c.newPage());
+hook(pDisk);
+await pDisk.goto(pathToFileURL(join(ROOT, "index.html")).href, { waitUntil: "load", timeout: 30000 });
+await pDisk.setInputFiles("#fileInput", WEBM);
+check("opened from disk: a chosen video plays", await pDisk.waitForFunction(() => {
+  const v = document.getElementById("player");
+  return document.body.classList.contains("viewing") && v && v.videoWidth > 0 && v.duration > 0;
+}, null, { timeout: 10000 }).then(() => true, () => false));
+await pDisk.context().close();
+
+// -- footer year: comes from the visitor's clock, so set that clock to a later year
+const pYear = await browser.newContext().then((c) => c.newPage());
+hook(pYear);
+await pYear.clock.setFixedTime(new Date("2031-06-15T12:00:00Z"));
+await pYear.goto(`http://localhost:${PORT}/`, { waitUntil: "load", timeout: 30000 });
+const footerYear = await pYear.evaluate(() => document.getElementById("footer-year").textContent);
+check("footer shows the current year", footerYear === "2031", footerYear);
+await pYear.context().close();
+
 // -- fresh context with dark system scheme: must default dark
 const ctx2 = await browser.newContext({ colorScheme: "dark" });
 const p2 = await ctx2.newPage();
@@ -461,9 +483,11 @@ check("no eval / new Function in any shipped source",
   `scanned: ${SHIPPED.join(", ")}`);
 
 // External-resource network noise (analytics offline) is allowed; CSP
-// violations are worded "Refused to ..." and still fail.
+// violations always fail. They are matched first, because Chromium prints the
+// whole policy in the message, and the policy names the Plausible host.
+const CSP = /Content Security Policy/i;
 const ALLOW = [/plausible/i, /thompsonblack/i, /net::ERR/i, /Failed to load resource/i];
-const real = errs.filter((e) => !ALLOW.some((re) => re.test(e)));
+const real = errs.filter((e) => CSP.test(e) || !ALLOW.some((re) => re.test(e)));
 check("no unexpected console/CSP errors", real.length === 0, real[0]);
 
 await browser.close();
